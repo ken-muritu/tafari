@@ -106,6 +106,7 @@ func main() {
 		})
 		registerRoutes()
 		registerOTP()
+		registerMedia()
 		registerDebug()
 		addr := ":" + os.Getenv("PORT")
 		if addr == ":" {
