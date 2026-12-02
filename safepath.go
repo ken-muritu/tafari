@@ -42,6 +42,8 @@ var (
 	spRing []spMsg
 	spNext int64 = 1
 
+	spLearned = map[string]bool{}
+
 	spPingMu    sync.Mutex
 	spPingTimes []time.Time
 )
@@ -57,12 +59,30 @@ func spPhoneListed(phone string) bool {
 	if phone == "" {
 		return false
 	}
+	spMu.Lock()
+	learned := spLearned[phone]
+	spMu.Unlock()
+	if learned {
+		return true
+	}
 	for _, p := range strings.Split(os.Getenv("TAFARI_SAFEPATH_PHONES"), ",") {
 		if strings.TrimSpace(p) == phone {
 			return true
 		}
 	}
 	return false
+}
+
+// spLearn remembers anyone who has posted in the SafePath group, so their DMs are captured too
+// without hard-coding phone numbers. Both the phone and the LID form are stored.
+func spLearn(ids ...string) {
+	spMu.Lock()
+	defer spMu.Unlock()
+	for _, id := range ids {
+		if id != "" {
+			spLearned[id] = true
+		}
+	}
 }
 
 // spWanted reports whether a message belongs to the SafePath team inbox. Pure so it can be tested.
@@ -109,6 +129,9 @@ func safepathCapture(m *events.Message) {
 		sender = m.Info.SenderAlt.User
 	}
 	text := messageText(m.Message)
+	if m.Info.IsGroup && !m.Info.IsFromMe && m.Info.Chat.String() == spGroup() {
+		spLearn(m.Info.Sender.User, m.Info.SenderAlt.User)
+	}
 	if !spWanted(m.Info.Chat.String(), m.Info.IsGroup, m.Info.IsFromMe, sender, text) {
 		return
 	}

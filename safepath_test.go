@@ -34,6 +34,17 @@ func TestSpWanted(t *testing.T) {
 	}
 }
 
+func TestSpLearnFromGroup(t *testing.T) {
+	t.Setenv("TAFARI_SAFEPATH_PHONES", "")
+	if spWanted("254799999999@s.whatsapp.net", false, false, "254799999999", "hi") {
+		t.Fatal("unknown DM must not be captured")
+	}
+	spLearn("254799999999", "")
+	if !spWanted("254799999999@s.whatsapp.net", false, false, "254799999999", "hi") {
+		t.Fatal("DM from someone who posted in the group should be captured")
+	}
+}
+
 func TestSpRingSince(t *testing.T) {
 	spMu.Lock()
 	spRing, spNext = nil, 1
