@@ -107,6 +107,7 @@ func main() {
 		registerRoutes()
 		registerOTP()
 		registerMedia()
+		registerSafepath()
 		registerDebug()
 		addr := ":" + os.Getenv("PORT")
 		if addr == ":" {
@@ -319,6 +320,7 @@ func waitForever() {
 func eventHandler(evt interface{}) {
 	switch v := evt.(type) {
 	case *events.Message:
+		safepathCapture(v)
 		handleMessage(v)
 	case *events.QR:
 		// Used only as a readiness signal for phone pairing; QR itself ignored.
