@@ -7,6 +7,7 @@ package main
 //
 //	GET  /safepath/inbox?since=<id>   Authorization: Bearer $TAFARI_POST_KEY -> {"messages":[...]}
 //	POST /safepath/ping {"text":"..."} Authorization: Bearer $TAFARI_POST_KEY -> message to Ken's own chat
+//	POST /safepath/post {"text":"..."} Authorization: Bearer $TAFARI_POST_KEY -> text to the SafePath group ONLY
 //
 // Env: TAFARI_SAFEPATH_GROUP (group JID, default below), TAFARI_SAFEPATH_PHONES (comma separated
 // digits of team members whose DMs are captured).
@@ -23,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
 
@@ -46,6 +48,9 @@ var (
 
 	spPingMu    sync.Mutex
 	spPingTimes []time.Time
+
+	spPostMu    sync.Mutex
+	spPostTimes []time.Time
 )
 
 func spGroup() string {
@@ -175,6 +180,25 @@ func spPingAllowed() bool {
 	return true
 }
 
+// spPostAllowed: at most 10 group posts per hour.
+func spPostAllowed() bool {
+	spPostMu.Lock()
+	defer spPostMu.Unlock()
+	cut := time.Now().Add(-time.Hour)
+	kept := spPostTimes[:0]
+	for _, t := range spPostTimes {
+		if t.After(cut) {
+			kept = append(kept, t)
+		}
+	}
+	spPostTimes = kept
+	if len(spPostTimes) >= 10 {
+		return false
+	}
+	spPostTimes = append(spPostTimes, time.Now())
+	return true
+}
+
 func registerSafepath() {
 	http.HandleFunc("/safepath/inbox", func(w http.ResponseWriter, r *http.Request) {
 		if !spAuthed(w, r, http.MethodGet) {
@@ -208,6 +232,42 @@ func registerSafepath() {
 			text = signature + text
 		}
 		if _, err := cli.SendMessage(context.Background(), cli.Store.ID.ToNonAD(), newText(text)); err != nil {
+			http.Error(w, `{"error":"send_failed"}`, http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+	// The target is fixed to the SafePath group: the request cannot choose a recipient.
+	http.HandleFunc("/safepath/post", func(w http.ResponseWriter, r *http.Request) {
+		if !spAuthed(w, r, http.MethodPost) {
+			return
+		}
+		var body struct {
+			Text string `json:"text"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 16<<10)).Decode(&body); err != nil || strings.TrimSpace(body.Text) == "" {
+			http.Error(w, `{"error":"bad_request"}`, http.StatusBadRequest)
+			return
+		}
+		group, err := types.ParseJID(spGroup())
+		if err != nil || group.Server != types.GroupServer {
+			http.Error(w, `{"error":"bad_group"}`, http.StatusInternalServerError)
+			return
+		}
+		if cli == nil || cli.Store == nil || cli.Store.ID == nil || !(waTransport{}).Connected() {
+			http.Error(w, `{"error":"whatsapp_not_connected"}`, http.StatusServiceUnavailable)
+			return
+		}
+		if !spPostAllowed() {
+			http.Error(w, `{"error":"rate_limited"}`, http.StatusTooManyRequests)
+			return
+		}
+		text := body.Text
+		if !strings.HasPrefix(text, signature) {
+			text = signature + text
+		}
+		if _, err := cli.SendMessage(context.Background(), group, newText(text)); err != nil {
 			http.Error(w, `{"error":"send_failed"}`, http.StatusBadGateway)
 			return
 		}

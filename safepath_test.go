@@ -106,3 +106,24 @@ func TestSpPingRateLimit(t *testing.T) {
 	}
 	_ = strings.TrimSpace
 }
+
+func TestSpPostRateLimitAndAuth(t *testing.T) {
+	spPostTimes = nil
+	for i := 0; i < 10; i++ {
+		if !spPostAllowed() {
+			t.Fatalf("post %d should be allowed", i+1)
+		}
+	}
+	if spPostAllowed() {
+		t.Fatal("11th post in an hour must be refused")
+	}
+	t.Setenv("TAFARI_POST_KEY", "secret")
+	mux := http.NewServeMux()
+	_ = mux
+	req := httptest.NewRequest(http.MethodPost, "/safepath/post", strings.NewReader(`{"text":"x"}`))
+	req.Header.Set("Authorization", "Bearer wrong")
+	w := httptest.NewRecorder()
+	if spAuthed(w, req, http.MethodPost) || w.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong key must be 401, got %d", w.Code)
+	}
+}
