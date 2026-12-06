@@ -108,6 +108,7 @@ func main() {
 		registerOTP()
 		registerMedia()
 		registerSafepath()
+		registerVault()
 		registerDebug()
 		addr := ":" + os.Getenv("PORT")
 		if addr == ":" {
@@ -321,7 +322,10 @@ func eventHandler(evt interface{}) {
 	switch v := evt.(type) {
 	case *events.Message:
 		safepathCapture(v)
+		vaultCapture(v)
 		handleMessage(v)
+	case *events.HistorySync:
+		vaultCaptureHistory(v)
 	case *events.QR:
 		// Used only as a readiness signal for phone pairing; QR itself ignored.
 	case *events.Connected:
