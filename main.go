@@ -109,6 +109,7 @@ func main() {
 		registerMedia()
 		registerSafepath()
 		registerVault()
+		registerSend()
 		registerDebug()
 		addr := ":" + os.Getenv("PORT")
 		if addr == ":" {
