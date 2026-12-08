@@ -98,22 +98,22 @@ func vaultClassify(msg *waE2E.Message) (kind, text string, media map[string]any)
 	switch {
 	case msg.GetImageMessage() != nil:
 		i := msg.GetImageMessage()
-		return "image", i.GetCaption(), m(i.GetMimetype(), i.GetFileLength(), "", i.GetCaption())
+		return "image", i.GetCaption(), withKeys(m(i.GetMimetype(), i.GetFileLength(), "", i.GetCaption()), i)
 	case msg.GetVideoMessage() != nil:
 		v := msg.GetVideoMessage()
-		return "video", v.GetCaption(), m(v.GetMimetype(), v.GetFileLength(), "", v.GetCaption())
+		return "video", v.GetCaption(), withKeys(m(v.GetMimetype(), v.GetFileLength(), "", v.GetCaption()), v)
 	case msg.GetAudioMessage() != nil:
 		a := msg.GetAudioMessage()
 		k := "audio"
 		if a.GetPTT() {
 			k = "voice"
 		}
-		md := m(a.GetMimetype(), a.GetFileLength(), "", "")
+		md := withKeys(m(a.GetMimetype(), a.GetFileLength(), "", ""), a)
 		md["seconds"] = a.GetSeconds()
 		return k, "", md
 	case msg.GetDocumentMessage() != nil:
 		d := msg.GetDocumentMessage()
-		return "document", d.GetCaption(), m(d.GetMimetype(), d.GetFileLength(), d.GetFileName(), d.GetCaption())
+		return "document", d.GetCaption(), withKeys(m(d.GetMimetype(), d.GetFileLength(), d.GetFileName(), d.GetCaption()), d)
 	case msg.GetStickerMessage() != nil:
 		return "sticker", "", m(msg.GetStickerMessage().GetMimetype(), 0, "", "")
 	case msg.GetLocationMessage() != nil:

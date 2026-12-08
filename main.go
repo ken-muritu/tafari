@@ -107,6 +107,7 @@ func main() {
 		registerRoutes()
 		registerOTP()
 		registerMedia()
+		registerFetch()
 		registerSafepath()
 		registerVault()
 		registerSend()
