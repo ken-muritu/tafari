@@ -45,7 +45,7 @@ var (
 
 	// replaced in tests
 	sendFn = func(ctx context.Context, to types.JID, text string) error {
-		_, err := cli.SendMessage(ctx, to, newText(text))
+		_, err := sendTracked(ctx, to, text, "send")
 		return err
 	}
 	sendConnected = func() bool { return (waTransport{}).Connected() }

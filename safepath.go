@@ -231,7 +231,7 @@ func registerSafepath() {
 		if !strings.HasPrefix(text, signature) { // the signature stops Tafari answering her own ping
 			text = signature + text
 		}
-		if _, err := cli.SendMessage(context.Background(), cli.Store.ID.ToNonAD(), newText(text)); err != nil {
+		if _, err := sendTracked(context.Background(), cli.Store.ID.ToNonAD(), text, "ping"); err != nil {
 			http.Error(w, `{"error":"send_failed"}`, http.StatusBadGateway)
 			return
 		}
@@ -267,7 +267,7 @@ func registerSafepath() {
 		if !strings.HasPrefix(text, signature) {
 			text = signature + text
 		}
-		if _, err := cli.SendMessage(context.Background(), group, newText(text)); err != nil {
+		if _, err := sendTracked(context.Background(), group, text, "group"); err != nil {
 			http.Error(w, `{"error":"send_failed"}`, http.StatusBadGateway)
 			return
 		}

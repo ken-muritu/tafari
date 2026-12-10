@@ -111,6 +111,7 @@ func main() {
 		registerSafepath()
 		registerVault()
 		registerSend()
+		registerReceipts()
 		registerDebug()
 		addr := ":" + os.Getenv("PORT")
 		if addr == ":" {
@@ -321,11 +322,14 @@ func waitForever() {
 }
 
 func eventHandler(evt interface{}) {
+	waNote(evt)
 	switch v := evt.(type) {
 	case *events.Message:
 		safepathCapture(v)
 		vaultCapture(v)
 		handleMessage(v)
+	case *events.Receipt:
+		onReceipt(v)
 	case *events.HistorySync:
 		vaultCaptureHistory(v)
 	case *events.QR:

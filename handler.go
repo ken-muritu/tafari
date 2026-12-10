@@ -266,7 +266,7 @@ func sendVoiceNoteTracked(ctx context.Context, jid types.JID, ogg []byte) error 
 }
 
 func reply(jid types.JID, text string) {
-	if _, err := cli.SendMessage(context.Background(), jid, newText(text)); err != nil {
+	if _, err := sendTracked(context.Background(), jid, text, "reply"); err != nil {
 		log.Printf("failed to reply: %v", err)
 	}
 }
