@@ -14,6 +14,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -122,6 +123,11 @@ func tagged(text string) (string, bool) {
 	return text, false
 }
 
+// forAutopilot matches the autopilot's command words, and anything starting "autopilot" or "ap:".
+var autopilotRe = regexp.MustCompile(`(?i)^\s*(autopilot\b|ap:|youtube (status|drafts|check|auto (on|off))\b|(ok|okay|send|yes|approve|skip|no|cancel|drop|edit)\s+(d\d+|all youtube)\b)`)
+
+func forAutopilot(text string) bool { return autopilotRe.MatchString(text) }
+
 func handleMessage(m *events.Message) {
 	if m.Message == nil || standbyHolding() {
 		return
@@ -141,6 +147,11 @@ func handleMessage(m *events.Message) {
 	// linked device is Tafari's own, possibly from another running copy, so never
 	// transcribe and answer it (that is what makes two copies loop forever).
 	if fromLinkedDevice(m.Info.IsFromMe, m.Info.Sender, audio != nil) {
+		return
+	}
+
+	// Ken's self chat is also the autopilot's command line; she stays out of messages meant for it.
+	if self && audio == nil && forAutopilot(text) {
 		return
 	}
 

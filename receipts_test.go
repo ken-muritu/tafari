@@ -62,3 +62,16 @@ func TestHealthWAAndReceiptsAuth(t *testing.T) {
 		t.Fatalf("receipts without key: %d", w.Code)
 	}
 }
+
+func TestForAutopilot(t *testing.T) {
+	for _, s := range []string{"ok D5", "Skip d12", "edit D5 say thanks", "ok all youtube", "youtube status", "ap: update the server", "autopilot pause"} {
+		if !forAutopilot(s) {
+			t.Errorf("should be left to the autopilot: %q", s)
+		}
+	}
+	for _, s := range []string{"ping", "ok", "ok thanks", "what did you send?", "youtube ideas for me", "apologise for me"} {
+		if forAutopilot(s) {
+			t.Errorf("Tafari should still answer: %q", s)
+		}
+	}
+}
